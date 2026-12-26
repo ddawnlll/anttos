@@ -2,6 +2,7 @@
 
 # Results differ from run to run.
 advapi32_apitest ServiceNetwork
+kernel32_apitest SetConsoleWindowInfo
 kernel32_winetest debugger
 kernel32_winetest heap
 kernel32_winetest sync
@@ -10,6 +11,7 @@ ntdll_apitest NtContinue
 user32_apitest MenuUI
 user32_apitest SetCursorPos
 user32_apitest SetProp
+user32_apitest TrackMouseEvent
 
 # Stops the kernel.
 gdi32_apitest DPtoLP

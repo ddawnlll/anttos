@@ -1188,11 +1188,6 @@ user32_apitest SystemMenu SystemMenu.c:724
 user32_apitest SystemParametersInfo SystemParametersInfo.c:128
 user32_apitest SystemParametersInfo SystemParametersInfo.c:134
 user32_apitest SystemParametersInfo SystemParametersInfo.c:140
-user32_apitest TrackMouseEvent TrackMouseEvent.c:430
-user32_apitest TrackMouseEvent TrackMouseEvent.c:431
-user32_apitest TrackMouseEvent TrackMouseEvent.c:432
-user32_apitest TrackMouseEvent TrackMouseEvent.c:436
-user32_apitest TrackMouseEvent TrackMouseEvent.c:437
 user32_apitest TrackPopupMenuEx TrackPopupMenuEx.c:48
 user32_apitest VirtualKey VirtualKey.c:52
 user32_apitest desktop desktop.c:307

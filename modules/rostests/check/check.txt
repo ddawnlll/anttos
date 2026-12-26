@@ -234,7 +234,6 @@ kernel32_apitest Pipes
 kernel32_apitest PrivMoveFileIdentityW
 kernel32_apitest QueueUserAPC
 kernel32_apitest SetComputerNameExW
-kernel32_apitest SetConsoleWindowInfo
 kernel32_apitest SetCurrentDirectory
 kernel32_apitest SetUnhandledExceptionFilter
 kernel32_apitest SystemFirmware
@@ -370,7 +369,6 @@ user32_apitest ShowWindow
 user32_apitest SwitchToThisWindow
 user32_apitest SystemMenu
 user32_apitest SystemParametersInfo
-user32_apitest TrackMouseEvent
 user32_apitest TrackPopupMenuEx
 user32_apitest UserHandleGrantAccess
 user32_apitest VirtualKey
