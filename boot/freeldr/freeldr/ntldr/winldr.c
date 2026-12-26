@@ -640,10 +640,6 @@ NtLdrDetectBootVid(
         PCSTR ModuleName;
     } BootVidNames[] =
     {
-#if defined(_M_IX86) && !defined(UEFIBOOT)
-        {"PC-98", "pc98bvid.dll"},
-        {"Xbox", "xboxbvid.dll"},
-#endif
         {"EFI", "lfbbvid.dll"},
     };
 
