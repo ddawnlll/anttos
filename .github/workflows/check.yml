@@ -1,0 +1,51 @@
+# Build anttos, boot it and run the tests.  See ./check.
+name: Check
+on:
+  pull_request:
+  push:
+    branches: [master, agent]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/ccache
+      CCACHE_MAXSIZE: 1G
+      CCACHE_NOHASHDIR: 1
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        path: src
+    - name: Install tools
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends \
+          gcc-mingw-w64-i686-win32 g++-mingw-w64-i686-win32 \
+          gcc g++ cmake ninja-build bison flex ccache \
+          libgmp-dev libmpc-dev libmpfr-dev \
+          qemu-system-x86 qemu-utils
+        sudo chmod 666 /dev/kvm || true
+    - uses: actions/cache@v5
+      with:
+        path: ccache
+        key: ccache-${{ github.run_id }}
+        restore-keys: ccache-
+    - run: src/check build
+    - uses: actions/upload-artifact@v7
+      if: always()
+      with:
+        name: logs
+        path: |
+          build/*.log
+          build/*.txt
+        if-no-files-found: ignore
