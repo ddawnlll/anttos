@@ -21,4 +21,17 @@ if exist "%WINDIR%\bin\AHKAppTests.cmd" (
 
 dbgprint --process "ipconfig"
 cd "%WINDIR%\bin"
+
+:: ./check puts the tests it wants in check.txt, one "module test" per line.
+:: It reads these markers from the serial port.
+if exist check.txt (
+    for /f "tokens=1,2" %%a in (check.txt) do (
+        dbgprint "CHECK: test %%a %%b"
+        rosautotest /n %%a %%b
+    )
+    dbgprint "CHECK: done"
+    shutdown /s /t 0
+    exit 0
+)
+
 start rosautotest /r /s /n
