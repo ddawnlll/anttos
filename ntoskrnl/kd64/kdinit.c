@@ -460,7 +460,7 @@ KdInitSystem(
             }
 
             /* Check for incoming break-in and break on symbol load
-             * if requested, see ex/init.c!ExpLoadBootSymbols() */
+             * if requested, see ex/init.c!load_boot_symbols() */
             KdBreakAfterSymbolLoad = KdPollBreakIn();
         }
     }
