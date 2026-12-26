@@ -25,12 +25,8 @@
 #include <internal/powerpc/intrin_i.h>
 #elif defined(_M_MIPS)
 #include <internal/mips/intrin_i.h>
-#elif defined(_M_ARM)
-#include <internal/arm/intrin_i.h>
 #elif defined(_M_AMD64)
 #include <internal/amd64/intrin_i.h>
-#elif defined(_M_ARM64)
-#include <internal/arm64/intrin_i.h>
 #else
 #error "Unknown processor"
 #endif

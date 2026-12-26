@@ -50,8 +50,6 @@ if defined ROS_ARCH (
     REM VS command prompt does not put this in environment vars
     cl 2>&1 | find "x86" > NUL && set ARCH=i386
     cl 2>&1 | find "x64" > NUL && set ARCH=amd64
-    cl 2>&1 | find "ARM" > NUL && set ARCH=arm
-    cl 2>&1 | find "ARM64" > NUL && set ARCH=arm64
     cl 2>&1 | find "19.00." > NUL && set VS_VERSION=14
     cl 2>&1 | findstr /R /c:"19\.1.\." > NUL && set VS_VERSION=15
     cl 2>&1 | findstr /R /c:"19\.2.\." > NUL && set VS_VERSION=16
@@ -138,10 +136,6 @@ set REMAINING=%*
                 set CMAKE_ARCH=-A Win32
             ) else if "!ARCH!" == "amd64" (
                 set CMAKE_ARCH=-A x64
-            ) else if "!ARCH!" == "arm" (
-                set CMAKE_ARCH=-A ARM
-            ) else if "!ARCH!" == "arm64" (
-                set CMAKE_ARCH=-A ARM64
             )
         ) else if /I "!PARAM:~0,2!" == "-D" (
             REM User is passing a switch to CMake

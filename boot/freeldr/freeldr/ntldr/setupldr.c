@@ -20,10 +20,6 @@ DBG_DEFAULT_CHANNEL(WINDOWS);
 #define INF_ARCH "x86"
 #elif defined(_M_AMD64)
 #define INF_ARCH "amd64"
-#elif defined(_M_ARM)
-#define INF_ARCH "arm"
-#elif defined(_M_ARM64)
-#define INF_ARCH "arm64"
 #endif
 
 // TODO: Move to .h
@@ -408,10 +404,6 @@ LoadReactOSSetup(
         "I386\\",
 #elif defined(_M_AMD64)
         "AMD64\\",
-#elif defined(_M_ARM)
-        "ARM\\",
-#elif defined(_M_ARM64)
-        "ARM64\\",
 #elif defined(_M_MPPC)
         "PPC\\",
 #elif defined(_M_MRX000)
