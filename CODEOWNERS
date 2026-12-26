@@ -339,13 +339,10 @@
 #   M:
 #   R: HBelusca, Hermès Bélusca-Maïto
 #   S: Maintained
-/modules/rosapps/applications/cmdutils/cat/             @HBelusca
-/modules/rosapps/applications/sysutils/utils/partinfo/  @HBelusca
 
 # ReactOS internals tools
 #   M: HeisSpiter, Heis Spiter, Pierre Schweitzer
 #   S: Maintained
-/modules/rosapps/applications/rosinternals/ @HeisSpiter
 
 # Run-Time Library (RTL)
 #   M:
@@ -420,15 +417,10 @@
 # Virtual CD-ROM
 #   M: HeisSpiter, Heis Spiter, Pierre Schweitzer
 #   S: Maintained
-/modules/rosapps/applications/cmdutils/vcdcli/  @HeisSpiter
-/modules/rosapps/applications/vcdcontroltool/   @HeisSpiter
-/modules/rosapps/drivers/vcdrom/                @HeisSpiter
 
 # Virtual Floppy Disk
 #   M: HeisSpiter, Heis Spiter, Pierre Schweitzer
 #   S: Upstream
-/modules/rosapps/applications/cmdutils/vfdcmd/  @HeisSpiter
-/modules/rosapps/drivers/vfd/                   @HeisSpiter
 
 # Win32 Subsystem
 #   M:
