@@ -94,8 +94,15 @@ fi
 # "module test unfinished" when the test never printed its summary.
 
 tr -d '\r' <"$log" | awk '
-FNR == NR {
+FNR == 1 {
+	file++
+}
+file == 1 {
 	want[$1 " " $2] = 1
+	next
+}
+file == 2 {
+	known[$1 " " $2] = known[$1 " " $2] " " $3
 	next
 }
 /^CHECK: test / {
@@ -109,6 +116,12 @@ FNR == NR {
 	if (match($0, /[A-Za-z0-9_.-]+:[0-9]+:? Test /)) {
 		where = substr($0, RSTART, RLENGTH - 6)
 		sub(/:$/, "", where)
+		# Debug output without a newline can end up glued to the
+		# front of the file name.
+		n = split(known[test], w, " ")
+		for (i = 1; i <= n; i++)
+			if (substr(where, length(where) - length(w[i]) + 1) == w[i])
+				where = w[i]
 		print test, where
 	}
 }
@@ -116,7 +129,7 @@ END {
 	for (test in want)
 		if (!(test in ended))
 			print test, "unfinished"
-}' "$lists/check.txt" - | sort -u >failures.txt
+}' "$lists/check.txt" "$lists/known.txt" - | sort -u >failures.txt
 
 grep -v '^#' "$lists/known.txt" | sort -u >known.txt
 comm -23 failures.txt known.txt >new.txt
