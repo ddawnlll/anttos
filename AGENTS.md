@@ -161,7 +161,7 @@ to make your change pass; if a test is wrong, say so in a separate change.
 
 ## Style
 
-Follow OpenBSD's style(9).  `ntoskrnl/ke/amd64/krnlinit.c` is the example.
+Follow OpenBSD's style(9).  `ntoskrnl/ke/i386/kiinit.c` is the example.
 In converted files this replaces `CODING_STYLE.md`.  Do not mix the two
 styles in one file: convert all of it or none of it.
 
