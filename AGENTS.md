@@ -20,7 +20,7 @@ the system keeps working.
 ## Plan
 
 1. `./check`: one command that builds, boots in QEMU, runs tests and says
-   pass or fail.  Everything below depends on it.
+   pass or fail.  Done; everything below depends on it.
 2. Delete what we do not need, booting after every cut.
 3. Make the startup path readable, then the rest of the kernel over time.
 4. Run Windows 7 (NT 6.1) programs.  Drivers come later.
@@ -139,6 +139,22 @@ A commit that adds or changes Windows behaviour names its source: the
 document or the test.
 
 ## Tests
+
+	./check [build directory]
+
+It builds the system, installs it in QEMU, runs tests and exits 0 or 1.
+It needs the packages above plus `qemu-system-x86` and `qemu-utils`.  Run
+it before every pull request; CI runs it too.  It tests i386, because the
+kernel tests do not build for x64 with GCC.
+
+The lists are in `modules/rostests/check`:
+
+- `check.txt`: the tests to run
+- `known.txt`: failures we expect today; any other failure is a regression
+- `excluded.txt`: tests left out, and why
+
+When you fix a known failure, remove its line.  Never add a line, or move a
+test to `excluded.txt`, to make a change pass.
 
 `modules/rostests` judges our work.  Do not delete it.  Do not change a test
 to make your change pass; if a test is wrong, say so in a separate change.
