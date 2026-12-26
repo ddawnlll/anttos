@@ -1003,7 +1003,7 @@ ntdll_winetest reg reg.c:2472
 ntdll_winetest reg reg.c:2483
 ntdll_winetest reg reg.c:403
 ntdll_winetest reg reg.c:412
-ntdll_winetest rtl Worldrtl.c:3512
+ntdll_winetest rtl rtl.c:3512
 ntdll_winetest rtl rtl.c:1141
 ntdll_winetest rtl rtl.c:1144
 ntdll_winetest rtl rtl.c:1149
