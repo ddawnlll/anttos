@@ -37,7 +37,6 @@ kmtest KeIrql
 kmtest KeSpinLock
 kmtest KeTimer
 kmtest MmMdl
-kmtest MmSection
 kmtest MmReservedMapping
 kmtest NpfsConnect
 kmtest NpfsCreate

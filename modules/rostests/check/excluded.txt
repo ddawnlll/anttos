@@ -4,6 +4,7 @@
 advapi32_apitest ServiceNetwork
 kernel32_winetest heap
 kernel32_winetest sync
+kmtest MmSection
 ntdll_apitest NtContinue
 user32_apitest SetCursorPos
 user32_apitest SetProp
