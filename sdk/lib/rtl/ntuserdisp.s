@@ -43,27 +43,6 @@ MACRO(DEFINE_NTUSER_PFN_THUNK, Index)
         jmp qword ptr RtlpNtUserPfns[rip + Index * 8]
 ENDM
 
-#elif defined(_M_ARM)
-
-    MACRO
-    DEFINE_NTUSER_PFN_THUNK $Index
-        LEAF_ENTRY RtlpNtUserPfnDispatch$Index
-            ldr r12, =RtlpNtUserPfns + (Index * 4)
-            ldr r12, [r12]
-            bx  r12
-        LEAF_END RtlpNtUserPfnDispatch$Index
-    MEND
-
-#elif defined(_M_ARM64)
-
-    MACRO(DEFINE_NTUSER_PFN_THUNK, Index)
-        LEAF_ENTRY RtlpNtUserPfnDispatch&Index
-            adrp x16, RtlpNtUserPfns + (Index * 8)
-            ldr  x16, [x16, #:lo12:RtlpNtUserPfns + (Index * 8)]
-            br   x16
-        LEAF_END RtlpNtUserPfnDispatch&Index
-    ENDM
-
 #else
 #error Unsupported architecture
 #endif
@@ -78,13 +57,11 @@ ENDM
 #endif
 
 /* Generate the thunk functions */
-#ifndef _M_ARM
 Index = 0
 REPEAT RTL_NUMBER_OF_NTUSER_PFNS
     DEFINE_NTUSER_PFN_THUNK %Index
     Index = Index + 1
 ENDR
-#endif
 
 /* DISPATCH POINTER TABLE ****************************************************/
 
@@ -118,10 +95,6 @@ REPEAT RTL_NUMBER_OF_NTUSER_PFNS
     Index = Index + 1
 ENDR
 
-
-#elif defined(_M_ARM) || defined(_M_ARM64)
-
-// TODO Implement this
 
 #endif
 

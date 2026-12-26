@@ -1827,9 +1827,7 @@ QSI_DEF(SystemExceptionInformation)
         {
             AlignmentFixupCount += Prcb->KeAlignmentFixupCount;
             ExceptionDispatchCount += Prcb->KeExceptionDispatchCount;
-#ifndef _M_ARM
             FloatingEmulationCount += Prcb->KeFloatingEmulationCount;
-#endif // _M_ARM
         }
     }
 
@@ -2593,17 +2591,13 @@ QSI_DEF(SystemEmulationProcessorInformation)
 
     /* Query native information */
     Status = QSISystemProcessorInformation(Buffer, Size, ReqSize);
-#if defined(_M_AMD64) || defined(_M_ARM64)
+#ifdef _M_AMD64
     if (NT_SUCCESS(Status))
     {
         PSYSTEM_PROCESSOR_INFORMATION Spi = (PSYSTEM_PROCESSOR_INFORMATION)Buffer;
-#if defined(_M_AMD64)
         Spi->ProcessorArchitecture = PROCESSOR_ARCHITECTURE_INTEL;
-#elif defined(_M_ARM64)
-        Spi->ProcessorArchitecture = PROCESSOR_ARCHITECTURE_ARM;
-#endif /* _M_AMD64 | _M_ARM64 */
     }
-#endif /* defined(_M_AMD64) || defined(_M_ARM64) */
+#endif /* _M_AMD64 */
 
     return Status;
 }

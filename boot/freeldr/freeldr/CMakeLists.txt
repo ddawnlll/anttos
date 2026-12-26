@@ -80,8 +80,6 @@ elseif(ARCH STREQUAL "amd64")
     list(APPEND FREELDR_ARC_SOURCE
         arch/i386/i386bug.c)
 
-elseif(ARCH STREQUAL "arm")
-    #TBD
 else()
     #TBD
 endif()
@@ -99,6 +97,4 @@ if(ARCH STREQUAL "i386" OR ARCH STREQUAL "amd64")
     include(rosload.cmake)
 endif()
 
-if(NOT ARCH STREQUAL "i386" OR NOT (SARCH STREQUAL "pc98" OR SARCH STREQUAL "xbox"))
-    include(uefi.cmake)
-endif()
+include(uefi.cmake)

@@ -192,9 +192,6 @@ add_compile_options(
     -Wno-nonnull-compare
 )
 
-if(ARCH STREQUAL "arm")
-    add_compile_options(-Wno-attributes)
-endif()
 
 if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
     add_compile_options(
@@ -259,9 +256,6 @@ endif()
 if(ARCH STREQUAL "amd64")
     add_compile_options(-mcx16) # Generate CMPXCHG16
     add_definitions(-U_X86_ -UWIN32)
-elseif(ARCH STREQUAL "arm")
-    add_definitions(-U_UNICODE -UUNICODE)
-    add_definitions(-D__MSVCRT__) # DUBIOUS
 endif()
 
 # Fix build with GLIBCXX + our c++ headers

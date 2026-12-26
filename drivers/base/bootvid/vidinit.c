@@ -92,7 +92,7 @@ init_VidInitialize(VOID)
 }
 
 
-#if !defined(_M_IX86) && !defined(_M_AMD64) && !defined(_M_ARM) && !defined(_M_ARM64)
+#if !defined(_M_IX86) && !defined(_M_AMD64)
 #error "Please implement an assembler version for this platform! (see vidinit.S)"
 #endif
 

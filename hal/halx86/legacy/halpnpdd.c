@@ -183,7 +183,6 @@ HalpQueryInterface(IN PDEVICE_OBJECT DeviceObject,
     if (((PFDO_EXTENSION)DeviceObject->DeviceExtension)->ExtensionType == FdoExtensionType)
     {
         //TODO: Does PC98 Have PIR? Or does it needs it's own Arbiter?
-#if !defined(SARCH_XBOX) && !defined(SARCH_PC98)
         if ((CM_RESOURCE_TYPE)(ULONG_PTR)InterfaceSpecificData != CmResourceTypeInterrupt)
             return Status;
 
@@ -205,7 +204,6 @@ HalpQueryInterface(IN PDEVICE_OBJECT DeviceObject,
         }
 
         return Status;
-#endif
     }
 
     if (IsEqualIID(InterfaceType, &GUID_BUS_INTERFACE_STANDARD))
@@ -254,7 +252,6 @@ HalpQueryInterface(IN PDEVICE_OBJECT DeviceObject,
     return Status;
 }
 
-#if !defined(SARCH_XBOX) && !defined(SARCH_PC98)
 /* The bus FDO provides ISA bus 0, so resources no bus driver translates reach
    its arbiter and translator */
 static
@@ -278,7 +275,6 @@ HalpQueryLegacyBusInformation(
     *Information = BusInformation;
     return STATUS_SUCCESS;
 }
-#endif
 
 NTSTATUS
 NTAPI
@@ -797,12 +793,10 @@ HalpDispatchPnp(IN PDEVICE_OBJECT DeviceObject,
                                                IoStackLocation->Parameters.DeviceCapabilities.Capabilities);
                 break;
 
-#if !defined(SARCH_XBOX) && !defined(SARCH_PC98)
             case IRP_MN_QUERY_LEGACY_BUS_INFORMATION:
 
                 Status = HalpQueryLegacyBusInformation((PVOID)&Irp->IoStatus.Information);
                 break;
-#endif
 
             default:
 

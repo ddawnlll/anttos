@@ -87,14 +87,6 @@ if(ARCH STREQUAL "amd64" AND MSVC_VERSION GREATER 1922)
     add_link_options(/d2:-FH4-)
 endif()
 
-# Workaround: Newer ARM64 builds do not inline interlocked functions by default.
-# A better fix would be to implement the interlocked functions in assembly.
-# See https://devblogs.microsoft.com/cppblog/introducing-the-forceinterlockedfunctions-switch-for-arm64/
-if(ARCH STREQUAL "arm64" AND MSVC_VERSION GREATER_EQUAL 1944)
-    message(STATUS "Forcing interlocked functions to be inlined for ARM64 builds")
-    add_compile_options("/forceInterlockedFunctions-")
-endif()
-
 # Generate Warnings Level 3
 add_compile_options(/W3)
 
@@ -243,11 +235,7 @@ endif()
 
 # We don't put <INCLUDES> <DEFINES> <FLAGS> because this is handled in add_asm_files macro
 if (NOT MSVC_IDE)
-    if(ARCH STREQUAL "arm" OR ARCH STREQUAL "arm64")
-        set(CMAKE_ASM_MASM_COMPILE_OBJECT "<CMAKE_ASM_MASM_COMPILER> -nologo -o <OBJECT> <SOURCE>")
-    else()
-        set(CMAKE_ASM_MASM_COMPILE_OBJECT "<CMAKE_ASM_MASM_COMPILER> /nologo ${_quiet_flag} /Cp /Fo <OBJECT> /c /Ta <SOURCE>")
-    endif()
+    set(CMAKE_ASM_MASM_COMPILE_OBJECT "<CMAKE_ASM_MASM_COMPILER> /nologo ${_quiet_flag} /Cp /Fo <OBJECT> /c /Ta <SOURCE>")
 endif()
 
 if(_VS_ANALYZE_)
@@ -289,10 +277,6 @@ function(set_subsystem MODULE SUBSYSTEM)
     string(TOUPPER ${SUBSYSTEM} _subsystem)
     if(ARCH STREQUAL "amd64")
         target_link_options(${MODULE} PRIVATE "/SUBSYSTEM:${_subsystem},5.02")
-    elseif(ARCH STREQUAL "arm")
-        target_link_options(${MODULE} PRIVATE "/SUBSYSTEM:${_subsystem},6.02")
-    elseif(ARCH STREQUAL "arm64")
-        target_link_options(${MODULE} PRIVATE "/SUBSYSTEM:${_subsystem},6.02")
     else()
         target_link_options(${MODULE} PRIVATE "/SUBSYSTEM:${_subsystem},5.01")
     endif()
@@ -362,11 +346,7 @@ function(generate_import_lib _libname _dllname _spec_file __version_arg __dbg_ar
         DEPENDS ${_spec_file} native-spec2def)
 
     # Compile the generated asm stub file
-    if(ARCH STREQUAL "arm" OR ARCH STREQUAL "arm64")
-        set(_asm_stub_command ${CMAKE_ASM_MASM_COMPILER} -nologo -o ${_asm_stubs_file}.obj ${_asm_stubs_file})
-    else()
-        set(_asm_stub_command ${CMAKE_ASM_MASM_COMPILER} /nologo ${_quiet_flag} /Cp /Fo${_asm_stubs_file}.obj /c /Ta ${_asm_stubs_file})
-    endif()
+    set(_asm_stub_command ${CMAKE_ASM_MASM_COMPILER} /nologo ${_quiet_flag} /Cp /Fo${_asm_stubs_file}.obj /c /Ta ${_asm_stubs_file})
     add_custom_command(
         OUTPUT ${_asm_stubs_file}.obj
         COMMAND ${_asm_stub_command}
@@ -397,11 +377,6 @@ if(ARCH STREQUAL "amd64")
     # See https://software.intel.com/en-us/forums/topic/404643
     add_definitions(/D__x86_64)
     set(SPEC2DEF_ARCH x86_64)
-elseif(ARCH STREQUAL "arm")
-    set(SPEC2DEF_ARCH arm)
-elseif(ARCH STREQUAL "arm64")
-    add_definitions(/D__arm64__)
-    set(SPEC2DEF_ARCH arm64)
 else()
     set(SPEC2DEF_ARCH i386)
 endif()

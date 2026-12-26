@@ -81,7 +81,7 @@ The second prefix marks a function private to its part of the kernel.
 Traps:
 
 - `mm/ARM3` is the main memory manager.  It has nothing to do with ARM
-  processors; those are in `mm/arm`.
+  processors.
 - `cache` is mostly an unfinished rewrite of `cc`.  Only `cache/section/io.c`
   and `sptab.c` are built unless `NEWCC` is set.
 - Read `ntoskrnl/ntos.cmake` to see which files are really built.

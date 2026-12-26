@@ -16,16 +16,8 @@
 
 /* This determines the HAL type */
 BOOLEAN HalDisableFirmwareMapper = FALSE;
-#if defined(SARCH_XBOX)
-PWCHAR HalHardwareIdString = L"xbox";
-PWCHAR HalName = L"Xbox HAL";
-#elif defined(SARCH_PC98)
-PWCHAR HalHardwareIdString = L"pc98_up";
-PWCHAR HalName = L"NEC PC-98 Compatible NESA/C-Bus HAL";
-#else
 PWCHAR HalHardwareIdString = L"e_isa_up";
 PWCHAR HalName = L"PC Compatible Eisa/Isa HAL";
-#endif
 
 /* PRIVATE FUNCTIONS **********************************************************/
 
@@ -34,10 +26,8 @@ NTSTATUS
 NTAPI
 HalpSetupAcpiPhase0(IN PLOADER_PARAMETER_BLOCK LoaderBlock)
 {
-#if !defined(SARCH_XBOX) && !defined(SARCH_PC98)
     /* Bus drivers get the interrupt translators of their bridges from the HAL */
     HalGetInterruptTranslator = HalpGetInterruptTranslator;
-#endif
 
     /* There is no ACPI on these HALs */
     return STATUS_SUCCESS;

@@ -58,15 +58,11 @@ typedef const DEVVTBL* (*PFS_MOUNT)(ULONG DeviceId);
 
 PFS_MOUNT FileSystems[] =
 {
-#ifndef _M_ARM
     IsoMount,
-#endif
     FatMount,
     BtrFsMount,
-#ifndef _M_ARM
     NtfsMount,
     ExtMount,
-#endif
 #if defined(_M_IX86) || defined(_M_AMD64)
 #ifndef UEFIBOOT
     PxeMount,
@@ -77,80 +73,6 @@ PFS_MOUNT FileSystems[] =
 
 /* DEBUGGING HELPERS **********************************************************/
 
-#if DBG && 0
-static VOID
-DumpDeviceList(VOID)
-{
-    PLIST_ENTRY pEntry;
-
-    DbgPrint("\n== Dumping ARC devices ==\n");
-
-    for (pEntry = DeviceListHead.Flink;
-         pEntry != &DeviceListHead;
-         pEntry = pEntry->Flink)
-    {
-        DEVICE* pDevice = CONTAINING_RECORD(pEntry, DEVICE, ListEntry);
-        ULONG DeviceId = pDevice->DeviceId;
-        const DEVVTBL* FuncTable;
-
-        DbgPrint("\n"
-                 "DeviceId %lu\n"
-                 "  RefCount: %lu\n"
-                 "  DeviceName  : '%s'\n",
-                 DeviceId, pDevice->ReferenceCount, pDevice->DeviceName);
-
-        FuncTable = pDevice->FuncTable;
-        DbgPrint("  DevFuncTable: 0x%p (In array: 0x%p) ; Name: '%S'\n",
-                 FuncTable,
-                 (DeviceId != INVALID_FILE_ID ? FileData[DeviceId].FuncTable : NULL),
-                 (FuncTable && FuncTable->ServiceName)
-                    ? FuncTable->ServiceName : L"n/a");
-
-        FuncTable = pDevice->FileFuncTable;
-        DbgPrint("  FileFuncTable: 0x%p ; Name: '%S'\n",
-                 FuncTable,
-                 (FuncTable && FuncTable->ServiceName)
-                    ? FuncTable->ServiceName : L"n/a");
-    }
-
-    DbgPrint("\n== END Dumping ARC devices ==\n\n");
-}
-
-static VOID
-DumpFileTable(VOID)
-{
-    ULONG i;
-
-    DbgPrint("\n== Dumping ARC files table ==\n");
-
-    for (i = 0; i < _countof(FileData); ++i)
-    {
-        FILEDATA* pFileData = &FileData[i];
-        const DEVVTBL* FuncTable;
-
-        /* Show only occupied slots */
-        if (!pFileData->FuncTable)
-            continue;
-
-        DbgPrint("\n"
-                 "FileId %lu\n"
-                 "  RefCount: %lu\n"
-                 "  ParentDeviceId: %lu\n"
-                 /*"  FileName  : '%s'\n"*/
-                 "  Specific: 0x%p\n",
-                 i, pFileData->ReferenceCount,
-                 pFileData->DeviceId, pFileData->Specific);
-
-        FuncTable = pFileData->FuncTable;
-        DbgPrint("  FuncTable: 0x%p ; Name: '%S'\n",
-                 FuncTable,
-                 (FuncTable && FuncTable->ServiceName)
-                    ? FuncTable->ServiceName : L"n/a");
-    }
-
-    DbgPrint("\n== END Dumping ARC files table ==\n\n");
-}
-#endif // DBG
 
 
 /* ARC FUNCTIONS **************************************************************/
@@ -582,25 +504,21 @@ FsGetVolumeSize(
     /* HACK: Since we don't currently use a virtual table function member,
      * we instead do a manual lookup over the file-system name.
      * The ordering follows that of the FileSystems[] table. */
-#ifndef _M_ARM
     if (!_wcsicmp(ServiceName, L"cdfs"))
         pFsGetVolumeSize = IsoGetVolumeSize;
     else
-#endif
     if (!_wcsicmp(ServiceName, L"fastfat") || !_wcsicmp(ServiceName, L"vfatfs"))
         pFsGetVolumeSize = FatGetVolumeSize;
     else
     if (!_wcsicmp(ServiceName, L"btrfs"))
         pFsGetVolumeSize = BtrFsGetVolumeSize;
     else
-#ifndef _M_ARM
     if (!_wcsicmp(ServiceName, L"ntfs"))
         pFsGetVolumeSize = NtfsGetVolumeSize;
     else
     if (!_wcsicmp(ServiceName, L"ext2fs"))
         pFsGetVolumeSize = ExtGetVolumeSize;
     else
-#endif
     {
         ERR("Unsupported file system '%S' on storage device %lu\n", ServiceName, DeviceId);
         return EIO; // ENXIO;
