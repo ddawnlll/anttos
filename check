@@ -7,7 +7,7 @@
 # The image installs itself on an empty disk and runs the tests listed in
 # modules/rostests/check/check.txt.  We follow along on the serial port.
 # Failures listed in known.txt, next to it, are expected; any other failure
-# makes us exit 1.  flaky.txt says which tests are left out, and why.
+# makes us exit 1.  excluded.txt says which tests are left out, and why.
 #
 # Environment: ARCH (i386), JOBS (one per processor), BOOT_LIMIT and
 # TEST_LIMIT (seconds until the first test starts, and for each test).
@@ -57,7 +57,7 @@ qemu-img create -q -f qcow2 disk.img 8G || fail "qemu-img"
 : >"$log"
 "$qemu" -accel $accel -m 1024 -display none -nic user,model=e1000 \
     -drive file=disk.img,format=qcow2,cache=unsafe \
-    -cdrom bootcdregtest.iso -boot order=cd -serial "file:$log" &
+    -cdrom bootcdregtest.iso -boot order=cd -serial "file:$log" 2>qemu.log &
 pid=$!
 trap 'kill $pid 2>/dev/null' EXIT
 trap 'exit 1' INT TERM
