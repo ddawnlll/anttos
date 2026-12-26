@@ -35,12 +35,18 @@ jobs:
           libgmp-dev libmpc-dev libmpfr-dev \
           qemu-system-x86 qemu-utils
         sudo chmod 666 /dev/kvm || true
-    - uses: actions/cache@v5
+    - uses: actions/cache/restore@v5
       with:
         path: ccache
         key: ccache-${{ github.run_id }}
         restore-keys: ccache-
     - run: src/check build
+    # Save it even when a test fails, or the next run starts from nothing.
+    - uses: actions/cache/save@v5
+      if: always()
+      with:
+        path: ccache
+        key: ccache-${{ github.run_id }}-${{ github.run_attempt }}
     - uses: actions/upload-artifact@v7
       if: always()
       with:
