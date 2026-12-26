@@ -88,16 +88,29 @@ Traps:
 
 ## Building
 
-On Ubuntu, for x64, outside the source tree:
+On Ubuntu 24.04, for i386, outside the source tree:
 
-	apt install gcc-mingw-w64-x86-64-win32 g++-mingw-w64-x86-64-win32 \
-	    cmake ninja-build bison flex libgmp-dev libmpc-dev libmpfr-dev
+	apt install gcc-mingw-w64-i686-win32 g++-mingw-w64-i686-win32 \
+	    gcc g++ cmake ninja-build bison flex \
+	    libgmp-dev libmpc-dev libmpfr-dev
 	mkdir ../build && cd ../build
 	cmake -G Ninja -DCMAKE_TOOLCHAIN_FILE:FILEPATH=toolchain-gcc.cmake \
-	    -DARCH=amd64 ../anttos
+	    -DARCH=i386 -DDLL_EXPORT_VERSION=0x600 ../anttos
 	ninja ntoskrnl
 
 `ninja bootcd` makes a bootable image.  It builds the whole system.
+With `-DENABLE_ROSTESTS=1`, `ninja bootcdregtest` makes an image that
+installs itself on an empty disk and runs the tests.
+
+For x64, install the `x86-64` packages and use `-DARCH=amd64`.
+
+- `DLL_EXPORT_VERSION=0x600` is needed.  Without it C++ programs do not
+  link: GCC 13's libgcc wants condition variables, which kernel32 exports
+  only from NT 6.0.
+- The build writes a few files into the source tree, so it cannot be
+  read-only.
+- In assembly for x64, write `symbol[rip]`.  GNU as turns a plain
+  `[symbol]` into a 32-bit address, and drivers are loaded above 4 GB.
 
 ## What must not change
 
