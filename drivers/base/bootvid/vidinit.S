@@ -149,7 +149,8 @@
         mov rax, qword ptr [VidInitialize_Stub]
         jmp qword ptr [__guard_dispatch_icall_fptr] // Validate and tail-call the stub.
     #else
-        jmp qword ptr [VidInitialize_Stub] // Tail-call the stub.
+        /* Without rip, GNU as cuts the address to 32 bits. */
+        jmp qword ptr VidInitialize_Stub[rip] // Tail-call the stub.
     #endif
     ENDFUNC
 
