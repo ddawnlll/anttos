@@ -347,7 +347,6 @@ user32_apitest keybd_event
 user32_apitest LoadImage
 user32_apitest LoadImageGCC
 user32_apitest LookupIconIdFromDirectoryEx
-user32_apitest MenuUI
 user32_apitest MessageStateAnalyzer
 user32_apitest NcPaintRgn
 user32_apitest NextDlgItem
