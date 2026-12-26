@@ -28,20 +28,21 @@ the system keeps working.
 
 ## Where the kernel starts
 
-There is no `main()`.  The x64 path, in order:
+There is no `main()`.  The path on i386, which is what `./check` tests:
 
 | Step | Function | File |
 |---|---|---|
 | 1. Boot loader | `BootMain` | `boot/freeldr/freeldr/freeldr.c` |
 | 2. Jump to the kernel | `(*KiSystemStartup)(...)` | `boot/freeldr/freeldr/ntldr/winldr.c` |
-| 3. Processor setup | `KiSystemStartup` | `ntoskrnl/ke/amd64/kiinit.c` |
-| 4. Kernel setup | `KiSystemStartupBootStack` | `ntoskrnl/ke/amd64/krnlinit.c` |
+| 3. Processor setup | `KiSystemStartup` | `ntoskrnl/ke/i386/kiinit.c` |
+| 4. Kernel setup | `KiSystemStartupBootStack` | `ntoskrnl/ke/i386/kiinit.c` |
 | 5. **Everything else, phase 0** | `ExpInitializeExecutive` | `ntoskrnl/ex/init.c` |
 | 6. **Everything else, phase 1** | `Phase1InitializationDiscard` | `ntoskrnl/ex/init.c` |
-| 7. First user process, smss | `ExpLoadInitialProcess` | `ntoskrnl/ex/init.c` |
+| 7. First user process, smss | `start_smss` | `ntoskrnl/ex/init.c` |
 
 To learn what the kernel does, start at step 5.
-On i386, steps 3 and 4 are both in `ntoskrnl/ke/i386/kiinit.c`.
+On amd64, step 3 is in `ntoskrnl/ke/amd64/kiinit.c` and step 4 in
+`ntoskrnl/ke/amd64/krnlinit.c`; neither is converted yet.
 
 ## Where things are
 
