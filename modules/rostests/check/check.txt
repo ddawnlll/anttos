@@ -459,7 +459,6 @@ kernel32_winetest atom
 kernel32_winetest change
 kernel32_winetest codepage
 kernel32_winetest comm
-kernel32_winetest debugger
 kernel32_winetest directory
 kernel32_winetest drive
 kernel32_winetest environ

@@ -193,13 +193,6 @@ kernel32_winetest change change.c:585
 kernel32_winetest change change.c:621
 kernel32_winetest change change.c:622
 kernel32_winetest change change.c:628
-kernel32_winetest debugger debugger.c:1106
-kernel32_winetest debugger debugger.c:1107
-kernel32_winetest debugger debugger.c:1422
-kernel32_winetest debugger debugger.c:1472
-kernel32_winetest debugger debugger.c:1510
-kernel32_winetest debugger debugger.c:1672
-kernel32_winetest debugger debugger.c:518
 kernel32_winetest environ environ.c:472
 kernel32_winetest environ environ.c:940
 kernel32_winetest environ environ.c:943
