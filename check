@@ -1,0 +1,148 @@
+#!/bin/sh
+#
+# check - build anttos, boot it in QEMU, run the tests, say pass or fail.
+#
+# usage: ./check [build directory]
+#
+# The image installs itself on an empty disk and runs the tests listed in
+# modules/rostests/check/check.txt.  We follow along on the serial port.
+# Failures listed in known.txt, next to it, are expected; any other failure
+# makes us exit 1.  excluded.txt says which tests are left out, and why.
+#
+# Environment: ARCH (i386), JOBS (one per processor), BOOT_LIMIT and
+# TEST_LIMIT (seconds until the first test starts, and for each test).
+
+src=$(cd "$(dirname "$0")" && pwd)
+build=${1:-$src/../anttos-check}
+arch=${ARCH:-i386}
+boot_limit=${BOOT_LIMIT:-900}
+test_limit=${TEST_LIMIT:-180}
+lists=$src/modules/rostests/check
+export LC_ALL=C
+
+fail()
+{
+	echo "check: FAIL: $*"
+	exit 1
+}
+
+mkdir -p "$build" && cd "$build" || fail "cannot use $build"
+build=$(pwd)
+log=$build/serial.log
+
+# Build.
+
+if [ ! -f build.ninja ]; then
+	cmake -G Ninja -DCMAKE_TOOLCHAIN_FILE:FILEPATH=toolchain-gcc.cmake \
+	    -DARCH="$arch" -DDLL_EXPORT_VERSION=0x600 -DENABLE_ROSTESTS=1 \
+	    "$src" >configure.log 2>&1 ||
+	    { tail -n 20 configure.log; fail "cmake, see $build/configure.log"; }
+fi
+ninja ${JOBS:+-j "$JOBS"} bootcdregtest >build.log 2>&1 ||
+    { grep -A 10 '^FAILED' build.log | cut -c 1-300 | head -n 40
+    fail "it does not build, see $build/build.log"; }
+echo "check: built"
+
+# Boot.  The system powers off by itself when the tests are done.
+
+case $arch in
+amd64)	qemu=qemu-system-x86_64 ;;
+*)	qemu=qemu-system-$arch ;;
+esac
+accel=tcg
+[ "$(uname -m)" = x86_64 ] && [ -w /dev/kvm ] && accel=kvm
+
+rm -f disk.img
+qemu-img create -q -f qcow2 disk.img 8G || fail "qemu-img"
+: >"$log"
+"$qemu" -accel $accel -m 1024 -display none -nic user,model=e1000 \
+    -drive file=disk.img,format=qcow2,cache=unsafe \
+    -cdrom bootcdregtest.iso -boot order=cd -serial "file:$log" 2>qemu.log &
+pid=$!
+trap 'kill $pid 2>/dev/null' EXIT
+trap 'exit 1' INT TERM
+
+# A stuck test may print forever, so time each test and not the silence.
+
+current= why= since=$(date +%s)
+while kill -0 $pid 2>/dev/null; do
+	sleep 2
+	last=$(tail -c 1000000 "$log" | tr -d '\r' |
+	    sed -n 's/^CHECK: //p' | tail -n 1)
+	[ "$last" = done ] && break
+	if [ -n "$last" ] && [ "$last" != "$current" ]; then
+		current=$last since=$(date +%s)
+	fi
+	if tail -c 400 "$log" | grep -aqE 'kdb:>|Press q to abort'; then
+		why="the kernel stopped"
+	elif [ -n "$current" ]; then
+		[ $(($(date +%s) - since)) -gt "$test_limit" ] && why="hang"
+	else
+		[ $(($(date +%s) - since)) -gt "$boot_limit" ] && why="hang"
+	fi
+	[ -n "$why" ] && break
+done
+kill $pid 2>/dev/null
+wait $pid 2>/dev/null
+[ -z "$why" ] && [ "$last" != done ] && why="the machine powered off"
+if [ -n "$why" ]; then
+	tail -n 30 "$log" | cut -c 1-200
+	fail "$why, last seen: ${current:-no test started}, see $log"
+fi
+
+# Judge.  A result is "module test file:line" for each failed line, or
+# "module test unfinished" when the test never printed its summary.
+
+tr -d '\r' <"$log" | awk '
+FNR == 1 {
+	file++
+}
+file == 1 {
+	want[$1 " " $2] = 1
+	next
+}
+file == 2 {
+	known[$1 " " $2] = known[$1 " " $2] " " $3
+	next
+}
+/^CHECK: test / {
+	test = $3 " " $4
+	next
+}
+/ tests executed / {
+	ended[test] = 1
+}
+/: Test (failed|succeeded inside todo block)/ {
+	if (match($0, /[A-Za-z0-9_.-]+:[0-9]+:? Test /)) {
+		where = substr($0, RSTART, RLENGTH - 6)
+		sub(/:$/, "", where)
+		# Debug output without a newline can end up glued to the
+		# front of the file name.
+		n = split(known[test], w, " ")
+		for (i = 1; i <= n; i++)
+			if (substr(where, length(where) - length(w[i]) + 1) == w[i])
+				where = w[i]
+		print test, where
+	}
+}
+END {
+	for (test in want)
+		if (!(test in ended))
+			print test, "unfinished"
+}' "$lists/check.txt" "$lists/known.txt" - | sort -u >failures.txt
+
+grep -v '^#' "$lists/known.txt" | sort -u >known.txt
+comm -23 failures.txt known.txt >new.txt
+comm -13 failures.txt known.txt >fixed.txt
+
+if [ -s fixed.txt ]; then
+	echo "check: these known failures are gone; remove them from known.txt:"
+	cat fixed.txt
+fi
+if [ -s new.txt ]; then
+	echo "check: new failures:"
+	cat new.txt
+	fail "$(wc -l <new.txt) new failures, see $log"
+fi
+echo "check: PASS: $(grep -c . "$lists/check.txt") tests," \
+    "$(wc -l <failures.txt) known failures"

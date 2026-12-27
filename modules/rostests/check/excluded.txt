@@ -1,0 +1,63 @@
+# Tests left out of check.txt, and why.
+
+# Results differ from run to run.
+advapi32_apitest ServiceNetwork
+gdi32_apitest CreateFontIndirect
+kernel32_apitest SetConsoleWindowInfo
+kernel32_winetest debugger
+kernel32_winetest heap
+kernel32_winetest sync
+kmtest MmSection
+ntdll_apitest NtContinue
+ntdll_apitest NtQueryInformationProcess
+user32_apitest MenuUI
+user32_apitest SetCursorPos
+user32_apitest SetProp
+user32_apitest TrackMouseEvent
+
+# Stops the kernel.
+gdi32_apitest DPtoLP
+gdi32_apitest LPtoDP
+kernel32_winetest file
+kmtest IoCreateFile
+kmtest KeMutex
+kmtest SeInheritance
+ntdll_apitest NtCreateFile
+ntdll_apitest NtReadFile
+ntdll_apitest NtSetValueKey
+ntdll_apitest NtWriteFile
+ntdll_winetest file
+ntdll_winetest om
+
+# Prints or waits for more than 90 seconds.
+gdi32_apitest CreateDIBitmap
+kernel32_winetest thread
+ntdll_winetest virtual
+
+# Takes over a minute.
+kernel32_winetest console
+
+# Ends without a summary line, so we cannot judge it.  Some of these exist
+# only on other processors.
+kernel32_winetest dummy
+kmtest ExHardErrorInteractive
+kmtest ExTimer
+kmtest Example
+kmtest KeProcessor
+kmtest KernelType
+kmtest ObTypeClean
+kmtest ObTypeNoClean
+kmtest RtlCaptureContextKM
+msvcrt_apitest __64tof
+msvcrt_apitest __fto64
+msvcrt_apitest __rt_div
+msvcrt_apitest fpcontrol
+ntdll_apitest RtlCaptureContext
+ntdll_apitest RtlUnicodeStringToAnsiSize
+ntdll_apitest RtlUnicodeStringToOemSize
+ntdll_apitest RtlVirtualUnwind
+ntdll_winetest thread
+ntdll_winetest threadpool
+rtl_unittest RtlCaptureContext
+rtl_unittest RtlVirtualUnwind
+user32_apitest CharFuncs

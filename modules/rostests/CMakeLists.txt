@@ -39,4 +39,7 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/testdata/)
     endforeach(item)
 endif()
 
+# The tests that ./check runs, read by regtest.cmd.
+add_rostests_file(FILE ${CMAKE_CURRENT_SOURCE_DIR}/check/check.txt)
+
 end_module_group()
