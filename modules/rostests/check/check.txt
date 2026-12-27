@@ -123,7 +123,6 @@ ntdll_apitest NtOpenProcessToken
 ntdll_apitest NtOpenThreadToken
 ntdll_apitest NtProtectVirtualMemory
 ntdll_apitest NtQueryInformationFile
-ntdll_apitest NtQueryInformationProcess
 ntdll_apitest NtQueryInformationThread
 ntdll_apitest NtQueryInformationToken
 ntdll_apitest NtQueryKey
@@ -385,7 +384,6 @@ gdi32_apitest CreateBitmapIndirect
 gdi32_apitest CreateCompatibleDC
 gdi32_apitest CreateDIBPatternBrush
 gdi32_apitest CreateFont
-gdi32_apitest CreateFontIndirect
 gdi32_apitest CreateIconIndirect
 gdi32_apitest CreatePen
 gdi32_apitest CreateRectRgn

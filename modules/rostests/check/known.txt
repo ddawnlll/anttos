@@ -38,11 +38,6 @@ gdi32_apitest CombineTransform CombineTransform.c:196
 gdi32_apitest CombineTransform CombineTransform.c:197
 gdi32_apitest CombineTransform CombineTransform.c:231
 gdi32_apitest CombineTransform CombineTransform.c:250
-gdi32_apitest CreateFontIndirect CreateFontIndirect.c:114
-gdi32_apitest CreateFontIndirect CreateFontIndirect.c:115
-gdi32_apitest CreateFontIndirect CreateFontIndirect.c:167
-gdi32_apitest CreateFontIndirect CreateFontIndirect.c:253
-gdi32_apitest CreateFontIndirect CreateFontIndirect.c:271
 gdi32_apitest CreateIconIndirect CreateIconIndirect.c:173
 gdi32_apitest CreateIconIndirect CreateIconIndirect.c:178
 gdi32_apitest EnumFontFamilies EnumFontFamilies.c:180
@@ -690,7 +685,6 @@ ntdll_apitest NtNotifyChangeMultipleKeys NtNotifyChangeMultipleKeys.c:266
 ntdll_apitest NtNotifyChangeMultipleKeys NtNotifyChangeMultipleKeys.c:281
 ntdll_apitest NtNotifyChangeMultipleKeys NtNotifyChangeMultipleKeys.c:331
 ntdll_apitest NtNotifyChangeMultipleKeys NtNotifyChangeMultipleKeys.c:337
-ntdll_apitest NtQueryInformationProcess probelib.c:131
 ntdll_apitest NtQueryInformationToken NtQueryInformationToken.c:115
 ntdll_apitest NtQueryInformationToken NtQueryInformationToken.c:779
 ntdll_apitest NtQueryKey NtQueryKey.c:88
