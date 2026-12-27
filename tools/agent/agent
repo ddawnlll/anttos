@@ -1,0 +1,295 @@
+#!/bin/bash
+#
+# agent - let a coding agent work through the open issues, one at a time.
+#
+# usage: tools/agent/agent [once]
+#
+# Each round takes the oldest of your open issues labelled "ready", gives a
+# fresh tree to the agent, runs ./check on what it left, and opens a pull
+# request against the branch "agent".  GitHub merges it when its own check
+# passes.
+# README.md, next to this file, says how to install it.
+#
+# The agent is not trusted, and neither is code it has written.  Both the
+# agent and ./check run in a sandbox, each with its own copy of the source
+# and build directory, so the agent cannot tamper with what judges it.  The
+# GitHub token stays with this script, which never runs a program or reads a
+# git setting from the agent's copy.
+#
+# Settings, read from ~/agent/config:
+#	GH_TOKEN	may write contents, issues and pull requests of $repo
+#	AGENT_ENV	environment for the agent, such as its API key
+#	AGENT		the command; the prompt is added as last argument
+#	AGENT_LIMIT	how long it may take
+
+set -u
+top=${AGENT_HOME:-$HOME/agent}
+repo=ddawnlll/anttos
+AGENT="jcode run --json -p deepseek -m deepseek-flash"
+AGENT_ENV="JCODE_MEMORY_ENABLED=0 JCODE_NO_TELEMETRY=1"
+AGENT_LIMIT=60m
+CHECK_LIMIT=3h
+. "$top/config" || exit 1
+export GH_TOKEN GH_REPO=$repo
+
+git=$top/repo.git	# our clone; the sandbox can read it
+judge=$top/judge	# src and build for ./check, kept to compile less
+work=$top/work		# a copy of them, for the agent
+fails=$top/fails	# a file for each issue, a line for each failure
+logs=$top/logs
+
+# Changes to these decide what passes, so a person has to look at them.
+guarded='^(check|AGENTS\.md|sdk/include/wine/test\.h)$
+^(modules/rostests|\.github|tools/agent|boot/bootdata/bootcdregtest)/'
+
+main()
+{
+	mkdir -p "$judge/src" "$judge/build" "$work" "$fails" "$logs" ||
+	    exit 1
+	exec 9>"$top/lock"
+	flock -n 9 || die "already running"
+	[ -d "$git" ] || git clone -q --bare "https://github.com/$repo" \
+	    "$git" || die "cannot clone"
+
+	while :; do
+		fetch
+		base_is_good
+		issue=$(next_issue) || die "cannot list the issues"
+		if [ -n "$issue" ]; then
+			say "issue $issue"
+			try "$issue" || failed "$issue"
+		elif [ "${1:-}" != once ]; then
+			sleep 600
+		fi
+		[ "${1:-}" = once ] && break
+	done
+}
+
+# Bring the branch "agent" up to date.
+fetch()
+{
+	git -C "$git" fetch -q "https://github.com/$repo" \
+	    +refs/heads/agent:refs/heads/agent || die "cannot fetch"
+	base=$(git -C "$git" rev-parse refs/heads/agent)
+}
+
+# Two changes that pass alone can fail together.  Then nothing built on top
+# of them can be judged, so stop until a person has looked.
+base_is_good()
+{
+	[ "$(cat "$top/good" 2>/dev/null)" = "$base" ] && return
+	say "checking the branch agent at $base"
+	run_check base "$base" ||
+	    die "the branch agent fails ./check, see $logs/base.log"
+	echo "$base" >"$top/good"
+}
+
+# The oldest issue that is ready and has no pull request yet.  Only ours:
+# a stranger could change the text after we have put the label on.
+next_issue()
+{
+	local busy
+
+	busy=$(gh pr list --state open --base agent --limit 200 \
+	    --json headRefName --jq '.[].headRefName') || return 1
+	gh issue list --author @me --label ready --limit 200 \
+	    --json number,labels --jq '
+	    .[] | select(all(.labels[]; .name != "stuck")) | .number' |
+	    sort -n | while read -r n; do
+		echo "$busy" | grep -qx "issue-$n" || { echo "$n"; break; }
+	done
+}
+
+# One try at one issue.  Fails if there is no change worth keeping.
+try()
+{
+	local n=$1 log=$logs/issue-$1 title body files url
+
+	title=$(gh issue view "$n" --json title --jq .title) &&
+	    body=$(gh issue view "$n" --json body --jq .body) || return 1
+
+	reason=
+	checkout "$base"
+	rsync -a --delete "$judge/" "$work/" || die "cannot copy $judge"
+	# shellcheck disable=SC2046,SC2086
+	sandbox "$AGENT_LIMIT" "$work" --bind "$work/src" /src --share-net \
+	    $(setenv $AGENT_ENV) -- \
+	    $AGENT "$(prompt "$n" "$title" "$body")" >"$log.agent" 2>&1 ||
+	    { reason="the agent failed or ran out of time"; return 1; }
+
+	commit "$n" "$title" || return 1
+	files=$(git -C "$git" diff --name-only --no-renames "$base" "$new")
+
+	run_check "issue-$n" "$new" ||
+	    { reason=$(tail -n 40 "$log.log"); return 1; }
+	# The lines of known.txt that the issue promises to get rid of.
+	echo "$body" | tr -d '\r' | sed -n 's/^gone: //p' >"$top/gone"
+	if grep -vxFf "$judge/build/fixed.txt" "$top/gone" >"$top/left"; then
+		reason="these tests still fail: $(cat "$top/left")"
+		return 1
+	fi
+
+	push "$new:refs/heads/issue-$n" || die "cannot push"
+	url=$(gh pr create --base agent --head "issue-$n" --title "$title" \
+	    --body "For #$n.  Written by a program; ./check passed.") ||
+	    die "cannot open a pull request"
+	if echo "$files" | grep -qE "$guarded"; then
+		gh pr edit "$url" --add-label "needs a person"
+		return 0
+	fi
+	gh pr merge "$url" --auto --squash --delete-branch ||
+	    die "cannot turn on auto-merge for $url"
+	wait_for "$url" && return 0
+	reason="the check on GitHub failed, see $url"
+	gh pr close "$url" --delete-branch
+	return 1
+}
+
+prompt()
+{
+	cat <<EOF
+Read AGENTS.md first and follow it.  Then fix the issue below, and nothing
+else.  Change only what it needs.  Do not change tests, ./check or its
+lists.  Do not commit; just leave the changed files.  /build holds an earlier
+build of this tree: "ninja -C /build <target>" compiles one part quickly.
+
+Issue $1: $2
+
+$3
+EOF
+}
+
+# Turn what the agent left into the commit $new.
+commit()
+{
+	local GIT_INDEX_FILE=$top/work.index
+
+	export GIT_INDEX_FILE
+	rmdir "$work/src/.git" 2>/dev/null
+	if [ -n "$(find "$work/src" -name .git -print -quit)" ]; then
+		reason="the agent left a git repository in the tree"
+		return 1
+	fi
+	git --git-dir="$git" --work-tree="$work/src" add -A || return 1
+	new=$(git -C "$git" write-tree) || return 1
+	if [ "$new" = "$(git -C "$git" rev-parse "$base^{tree}")" ]; then
+		reason="the agent changed nothing"
+		return 1
+	fi
+	new=$(printf '%s\n\nFor #%s\n' "$2" "$1" |
+	    git -C "$git" -c user.name="anttos agent" \
+	    -c user.email=agent@localhost commit-tree "$new" -p "$base")
+}
+
+# Wait until GitHub has merged the pull request or its check has failed.
+wait_for()
+{
+	local state
+
+	for _ in $(seq 360); do
+		sleep 60
+		state=$(gh pr view "$1" --json state,statusCheckRollup --jq '
+		    if .state != "OPEN" then .state
+		    elif any(.statusCheckRollup[]; .conclusion == "FAILURE")
+		    then "FAILED" else "OPEN" end') || continue
+		[ "$state" = MERGED ] && return 0
+		[ "$state" = OPEN ] || return 1
+	done
+	return 1
+}
+
+# Remember a failure, and give up on the issue after the third.
+failed()
+{
+	local count
+
+	: "${reason:=unknown}"
+	echo "$reason" | tail -n 1 >>"$fails/$1"
+	count=$(wc -l <"$fails/$1")
+	say "issue $1, failure $count: $reason"
+	[ "$count" -lt 3 ] && return
+	gh issue edit "$1" --add-label stuck &&
+	    gh issue comment "$1" --body "The agent failed three times:
+
+$(cat "$fails/$1")" && rm "$fails/$1"
+}
+
+# Put a commit into the source directory of ./check.  Files that stay the
+# same keep their time, so that only the others are compiled again.  What an
+# earlier build left there goes away.
+checkout()
+{
+	export GIT_INDEX_FILE=$top/judge.index
+	git --git-dir="$git" --work-tree="$judge/src" read-tree --reset -u \
+	    "$1" || die "cannot check out $1"
+	git --git-dir="$git" --work-tree="$judge/src" clean -ffdxq ||
+	    die "cannot clean $judge/src"
+	unset GIT_INDEX_FILE
+	mkdir -p "$judge/src/.git"
+}
+
+# run_check log commit.  The build makes temporary files next to the source,
+# but it must not touch what judges it.
+run_check()
+{
+	checkout "$2"
+	sandbox "$CHECK_LIMIT" "$judge" --bind "$judge/src" /src \
+	    --ro-bind "$judge/src/check" /src/check \
+	    --ro-bind "$judge/src/modules/rostests/check" \
+	    /src/modules/rostests/check -- /src/check /build >"$logs/$1.log" 2>&1
+}
+
+# sandbox limit directory [bwrap options] -- command
+#
+# The command sees the system, read-only, the source as /src, the build
+# directory as /build, and an empty home.  /src/.git is our clone, also
+# read-only, so that git log works.
+sandbox()
+{
+	local limit=$1 dir=$2 opts=()
+
+	shift 2
+	while [ "$1" != -- ]; do
+		opts+=("$1")
+		shift
+	done
+	shift
+	[ -e /dev/kvm ] && opts+=(--dev-bind /dev/kvm /dev/kvm)
+	timeout -k 60 "$limit" bwrap --unshare-all --die-with-parent \
+	    --new-session --clearenv --ro-bind /usr /usr --ro-bind /etc /etc \
+	    --symlink usr/bin /bin --symlink usr/lib /lib \
+	    --symlink usr/lib64 /lib64 --symlink usr/sbin /sbin \
+	    --ro-bind-try /run/systemd/resolve /run/systemd/resolve \
+	    --proc /proc --dev /dev --tmpfs /tmp --dir /home/agent \
+	    --bind "$dir/build" /build --setenv HOME /home/agent \
+	    --setenv PATH /usr/local/bin:/usr/bin "${opts[@]}" \
+	    --ro-bind "$git" /src/.git --chdir /src -- "$@" 9>&- </dev/null
+}
+
+# Turn "A=b C=d" into options for the sandbox.
+setenv()
+{
+	for v; do
+		echo "--setenv ${v%%=*} ${v#*=}"
+	done
+}
+
+push()
+{
+	git -C "$git" -c credential.helper= \
+	    -c credential.helper='!gh auth git-credential' \
+	    push -q "https://github.com/$repo" "$1"
+}
+
+say()
+{
+	echo "$(date '+%F %T') $*"
+}
+
+die()
+{
+	say "stopped: $*"
+	exit 1
+}
+
+main "$@"
