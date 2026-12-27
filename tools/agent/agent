@@ -215,22 +215,28 @@ $(cat "$fails/$1")" && rm "$fails/$1"
 }
 
 # Put a commit into the source directory of ./check.  Files that stay the
-# same keep their time, so that only the others are compiled again.
+# same keep their time, so that only the others are compiled again.  What an
+# earlier build left there goes away.
 checkout()
 {
 	export GIT_INDEX_FILE=$top/judge.index
 	git --git-dir="$git" --work-tree="$judge/src" read-tree --reset -u \
 	    "$1" || die "cannot check out $1"
+	git --git-dir="$git" --work-tree="$judge/src" clean -ffdxq ||
+	    die "cannot clean $judge/src"
 	unset GIT_INDEX_FILE
 	mkdir -p "$judge/src/.git"
 }
 
-# run_check log commit.  The source is read-only here.
+# run_check log commit.  The build makes temporary files next to the source,
+# but it must not touch what judges it.
 run_check()
 {
 	checkout "$2"
-	sandbox "$CHECK_LIMIT" "$judge" --ro-bind "$judge/src" /src -- \
-	    /src/check /build >"$logs/$1.log" 2>&1
+	sandbox "$CHECK_LIMIT" "$judge" --bind "$judge/src" /src \
+	    --ro-bind "$judge/src/check" /src/check \
+	    --ro-bind "$judge/src/modules/rostests/check" \
+	    /src/modules/rostests/check -- /src/check /build >"$logs/$1.log" 2>&1
 }
 
 # sandbox limit directory [bwrap options] -- command
